@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Transcribe voice notes</title>
+<style>
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#2b2118;background:#fbf7f1}
+h1{font-size:22px;margin:0 0 6px}
+p{line-height:1.5}
+.box{background:#fff;border:1px solid #e6dccd;border-radius:12px;padding:16px;margin:16px 0}
+button,label.btn{display:inline-block;background:#8a5a2b;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:16px;cursor:pointer;margin:4px 6px 4px 0}
+input[type=file]{display:none}
+#log{white-space:pre-wrap;font-size:13px;color:#5b4a39}
+.item{border-top:1px solid #eee;padding:10px 0}
+.item b{display:block;margin-bottom:4px}
+.item div{direction:rtl;text-align:right;line-height:1.7}
+select{font-size:15px;padding:6px}
+</style>
+</head>
+<body>
+<h1>Transcribe the family voice notes</h1>
+<p>Everything runs in this browser. The recordings never leave this computer.</p>
+<div class="box">
+<p><b>Step 1.</b> In Google Drive, right-click the folder <b>Family voice notes</b> and choose <b>Download</b>. Drive saves it as a zip.</p>
+<p><b>Step 2.</b> Pick that zip here (or pick the m4a files themselves).</p>
+<label class="btn" for="zip">Pick the zip</label><input id="zip" type="file" accept=".zip,application/zip">
+<label class="btn" for="files">Pick m4a files</label><input id="files" type="file" accept="audio/*,.m4a" multiple>
+<p>Language: <select id="lang"><option value="arabic">Arabic</option><option value="english">English</option><option value="">Detect</option></select></p>
+</div>
+<div class="box"><div id="log">Waiting for the recordings.</div></div>
+<div class="box" id="out"></div>
+<button id="dl" style="display:none">Download transcripts</button>
+
+<script type="module">
+const log = (m) => { const el = document.getElementById('log'); el.textContent = m + '\n' + el.textContent; };
+window.__T = JSON.parse(localStorage.getItem('vn-transcripts') || '[]');
+window.__state = 'idle';
+render();
+
+function render(){
+  const out = document.getElementById('out');
+  out.innerHTML = window.__T.map(t => `<div class="item"><b>${t.name}</b><div>${t.text.replace(/</g,'&lt;')}</div></div>`).join('') || 'No transcripts yet.';
+  document.getElementById('dl').style.display = window.__T.length ? 'inline-block' : 'none';
+}
+
+document.getElementById('dl').onclick = () => {
+  const txt = window.__T.map(t => `### ${t.name}\n${t.text}\n`).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'text/plain;charset=utf-8'}));
+  a.download = 'family-voice-notes-transcripts.txt'; a.click();
+};
+
+async function fromZip(file){
+  const { default: JSZip } = await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');
+  const zip = await JSZip.loadAsync(file);
+  const items = [];
+  for (const [path, entry] of Object.entries(zip.files)) {
+    if (entry.dir || !/\.(m4a|mp4|webm|ogg|mp3|wav)$/i.test(path) || /testsetup/i.test(path)) continue;
+    items.push({ name: path, blob: await entry.async('blob') });
+  }
+  return items;
+}
+
+let transcriber = null;
+async function getModel(){
+  if (transcriber) return transcriber;
+  const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
+  const gpu = !!navigator.gpu && !!(await navigator.gpu.requestAdapter());
+  let fp16 = false;
+  if (gpu) { const ad = await navigator.gpu.requestAdapter(); fp16 = ad.features.has('shader-f16'); }
+  const model = gpu ? 'onnx-community/whisper-large-v3-turbo' : 'onnx-community/whisper-small';
+  log(`Loading ${model} on ${gpu ? 'GPU' : 'CPU'}. The first time this downloads the model, which can take a few minutes.`);
+  let last = 0;
+  transcriber = await pipeline('automatic-speech-recognition', model, {
+    device: gpu ? 'webgpu' : 'wasm',
+    dtype: gpu ? { encoder_model: fp16 ? 'fp16' : 'fp32', decoder_model_merged: 'q4' } : 'q8',
+    progress_callback: (p) => { if (p.status === 'progress' && p.progress - last > 10) { last = p.progress; log(`Model download ${Math.round(p.progress)}% (${p.file})`); } }
+  });
+  log('Model ready.');
+  return transcriber;
+}
+
+async function decode(blob){
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+  await ctx.close();
+  return buf.getChannelData(0);
+}
+
+async function run(items){
+  items.sort((a,b) => a.name.localeCompare(b.name));
+  window.__state = 'running';
+  log(`Found ${items.length} recordings.`);
+  const t = await getModel();
+  const lang = document.getElementById('lang').value || null;
+  const done = new Set(window.__T.map(x => x.name));
+  for (const [i, it] of items.entries()) {
+    if (done.has(it.name)) continue;
+    const t0 = performance.now();
+    try {
+      const audio = await decode(it.blob);
+      const opts = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' };
+      if (lang) opts.language = lang;
+      const r = await t(audio, opts);
+      window.__T.push({ name: it.name, secs: Math.round(audio.length / 16000), text: (r.text || '').trim() });
+    } catch (e) {
+      window.__T.push({ name: it.name, secs: 0, text: 'ERROR: ' + e.message });
+    }
+    localStorage.setItem('vn-transcripts', JSON.stringify(window.__T));
+    render();
+    log(`${i+1}/${items.length} done: ${it.name} (${Math.round((performance.now()-t0)/1000)}s)`);
+  }
+  window.__state = 'done';
+  log('All done.');
+}
+window.__run = run;
+
+document.getElementById('zip').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  log('Opening the zip...');
+  try { run(await fromZip(f)); } catch (err) { window.__state = 'error'; log('Error: ' + err.message); }
+};
+document.getElementById('files').onchange = (e) => {
+  const items = [...e.target.files].filter(f => !/testsetup/i.test(f.name)).map(f => ({ name: f.name, blob: f }));
+  run(items).catch(err => { window.__state = 'error'; log('Error: ' + err.message); });
+};
+</script>
+</body>
+</html>
