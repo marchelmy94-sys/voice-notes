@@ -24,6 +24,7 @@ h2{font-size:24px;margin:6px 0 4px}
 .q.done{border-color:var(--green);box-shadow:0 0 0 2px #2e7d4f22}
 .qn{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;min-width:32px;height:32px;line-height:32px;text-align:center;font-size:16px;font-weight:700;margin-inline-end:8px}
 .qt{font-weight:600}
+.qs{font-size:13px;font-weight:700;color:var(--muted,#8a6d4b);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
 .hint{color:var(--muted);font-size:16px;margin:4px 0 0}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .rec{background:var(--red);color:#fff;border:none;border-radius:999px;padding:14px 22px;font-size:19px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
@@ -118,16 +119,17 @@ const P = [
   {en:"Is there a monthly budget for ads? And what would make you say this worked, three months from now?",ar:"فيه ميزانية للإعلانات في الشهر؟ وبعد ٣ شهور، إيه اللي لو حصل تقولي إن الموضوع نجح؟"},
   {en:"Anything else you want Mark to know?",ar:"فيه أي حاجة تانية عايزة مارك يعرفها؟"}
  ]},
- {id:"luma", name:{en:"Lu'ma (food project)",ar:"لقمة (مشروع الأكل)"}, sub:{en:"What it needs to grow",ar:"محتاج إيه عشان يكبر"}, qs:[
-  {en:"Tell us about Lu'ma. What food, how it started, and where it stands today.",ar:"احكي لنا عن لقمة. أكل إيه، بدأ إزاي، ووصل لفين دلوقتي؟"},
-  {en:"What do you sell and at what prices? Which item do people love most?",ar:"بتبيع إيه وبكام؟ وإيه الصنف اللي الناس بتحبه أكتر؟"},
-  {en:"Who buys from you, and how do they order today?",ar:"مين اللي بيشتري منك، وبيطلبوا إزاي دلوقتي؟"},
-  {en:"What do you need help with most? More customers, social media, the menu, logo and look, packaging, delivery, pricing?",ar:"محتاج مساعدة في إيه أكتر؟ زباين أكتر، سوشيال ميديا، المنيو، اللوجو والشكل، التغليف، التوصيل، التسعير؟"},
-  {en:"What exists already? Pages, a logo, photos, a menu, anything else.",ar:"إيه الموجود فعلاً؟ صفحات، لوجو، صور، منيو، أي حاجة تانية."},
-  {en:"How should Lu'ma come across? Homemade, classy, traditional, healthy, something else?",ar:"عايز لقمة يبان إزاي؟ أكل بيتي، شيك، شعبي، صحي، ولا حاجة تانية؟"},
-  {en:"How much time and money can you put in each month? Who helps you with it?",ar:"تقدر تحط فيه وقت وفلوس قد إيه كل شهر؟ ومين بيساعدك فيه؟"},
-  {en:"Three months from now, what would make you say this is a success?",ar:"بعد ٣ شهور، إيه اللي لو حصل تقول إن ده نجاح؟"},
-  {en:"Anything else you want Mark to know?",ar:"فيه أي حاجة تانية عايز مارك يعرفها؟"}
+ {id:"luma", name:{en:"Lu'ma (food project)",ar:"لقمة (مشروع الأكل)"}, sub:{en:"Planning the next step after the soft opening",ar:"خطة لقمة بعد الافتتاح التجريبي"}, qs:[
+  {s:{en:"First week",ar:"أول أسبوع"},en:"How did the first week of the soft opening go? About how many orders a day, which dishes sold out, and which ones nobody asked for?",ar:"الأسبوع الأول من الافتتاح التجريبي كان عامل إزاي؟ تقريبًا كام طلب في اليوم، إيه الأصناف اللي خلصت، وإيه اللي محدش طلبه؟"},
+  {s:{en:"Kitchen",ar:"المطبخ"},en:"How many meals can you cook a day without pressure? Who cooks, who takes the orders, and who takes them to the bazaar?",ar:"تقدر تعمل كام وجبة في اليوم من غير ضغط؟ مين بيطبخ، مين بيستلم الطلبات، ومين بيوصلها البازار؟"},
+  {s:{en:"Menu and prices",ar:"المنيو والأسعار"},en:"After this week, is there a dish you want to add, drop or reprice? What should the combo offers be, and at what price?",ar:"بعد الأسبوع ده، فيه صنف عايز تزوده أو تشيله أو تغير سعره؟ وعروض الكومبو تبقى إيه وبكام؟"},
+  {s:{en:"Orders",ar:"الطلبات"},en:"How do orders reach you now, calls or WhatsApp? Are both numbers on WhatsApp, and who answers them?",ar:"الطلبات بتوصلك إزاي دلوقتي، مكالمات ولا واتساب؟ الرقمين عليهم واتساب؟ ومين بيرد؟"},
+  {s:{en:"Offices and companies",ar:"المكاتب والشركات"},en:"Has any office or company ordered yet? Would you take daily or weekly lunch orders for a team, and deliver outside the bazaar?",ar:"فيه مكتب أو شركة طلبت لحد دلوقتي؟ تحب تاخد طلبات غدا يومية أو أسبوعية لفريق، وتوصل برة البازار؟"},
+  {s:{en:"Social media",ar:"السوشيال ميديا"},en:"Do you want Instagram and Facebook pages for Lu'ma? Can you send a photo of each day's dishes, and who would answer the messages?",ar:"عايز صفحة انستجرام وفيسبوك للقمة؟ تقدر تبعت صورة لأكل كل يوم؟ ومين هيرد على الرسايل؟"},
+  {s:{en:"Budget",ar:"الميزانية"},en:"How much can you spend each month on printing, packaging and ads?",ar:"تقدر تصرف كام في الشهر على الطباعة والتغليف والإعلانات؟"},
+  {s:{en:"After the soft opening",ar:"بعد الافتتاح التجريبي"},en:"What changes after the soft opening? Days and hours, days off, a stall sign, stickers, anything you want ready.",ar:"إيه اللي هيتغير بعد الافتتاح التجريبي؟ الأيام والمواعيد، أيام الإجازة، يافطة الستاند، الاستيكرز، أي حاجة عايزها تكون جاهزة."},
+  {s:{en:"Goal",ar:"الهدف"},en:"Three months from now, how many orders a day would make you happy, and what would you like Lu'ma to become?",ar:"بعد ٣ شهور، كام طلب في اليوم يخليك مبسوط؟ وتحب لقمة يبقى إيه؟"},
+  {s:{en:"Anything else",ar:"حاجة تانية"},en:"Is there anything you want Mark to do for Lu'ma that we didn't ask about?",ar:"فيه حاجة عايز مارك يعملها للقمة ومسألناش عنها؟"}
  ]},
  {id:"teach", name:{en:"Teaching",ar:"التدريس"}, sub:{en:"Daily posts, presentations, explanations, lesson plans",ar:"بوستات يومية، بريزنتيشنز، شرح المنهج، تحضير الدروس"}, qs:[
   {en:"What do you teach, to which grades, and where? School, private lessons, online?",ar:"بتدرّس إيه، لأنهي سنة، وفين؟ مدرسة، دروس، أونلاين؟"},
@@ -231,7 +233,7 @@ async function renderQ(id){
   let audio = "";
   if(r && !on){ urls[id]=URL.createObjectURL(r.blob); audio = `<audio controls preload="metadata" src="${urls[id]}"></audio>`; }
   el.className = "q" + (r||notes[id] ? " done":"");
-  el.innerHTML = `<div><span class="qn">${i+1}</span><span class="qt">${q[lang]}</span></div>
+  el.innerHTML = `${q.s?`<div class="qs">${q.s[lang]}</div>`:""}<div><span class="qn">${i+1}</span><span class="qt">${q[lang]}</span></div>
     <div class="row">
       <button class="rec ${on?"on":""}" data-act="rec"><span class="dot"></span>${on?t("stop"):(r?t("redo"):t("record"))}</button>
       ${on?`<span class="timer" data-timer="${id}">0:00</span>`:""}
