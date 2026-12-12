@@ -63,9 +63,9 @@ async function fromZip(file){
   return items;
 }
 
-let transcriber = null;
-async function getModel(){
-  if (transcriber) return transcriber;
+let transcriber = null, loading = null;
+function getModel(){ return loading || (loading = loadModel()); }
+async function loadModel(){
   const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1');
   const gpu = !!navigator.gpu && !!(await navigator.gpu.requestAdapter());
   let fp16 = false;
@@ -76,7 +76,7 @@ async function getModel(){
   transcriber = await pipeline('automatic-speech-recognition', model, {
     device: gpu ? 'webgpu' : 'wasm',
     dtype: gpu ? { encoder_model: fp16 ? 'fp16' : 'fp32', decoder_model_merged: 'q4' } : 'q8',
-    progress_callback: (p) => { if (p.status === 'progress' && p.progress - last > 10) { last = p.progress; log(`Model download ${Math.round(p.progress)}% (${p.file})`); } }
+    progress_callback: (p) => { if (p.status === 'progress' && /onnx/.test(p.file) && p.progress - last > 10) { last = p.progress; log(`Model download ${Math.round(p.progress)}% (${p.file})`); } if (p.status === 'done' && /onnx/.test(p.file)) { last = 0; } }
   });
   log('Model ready.');
   return transcriber;
