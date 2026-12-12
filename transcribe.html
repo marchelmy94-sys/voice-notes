@@ -89,8 +89,29 @@ async function decode(blob){
   return buf.getChannelData(0);
 }
 
+async function saveBlobs(items){
+  const db = await new Promise((res,rej)=>{const q=indexedDB.open('vn-transcribe',1); q.onupgradeneeded=()=>q.result.createObjectStore('f'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error)});
+  await new Promise((res,rej)=>{const tx=db.transaction('f','readwrite'); for (const it of items) tx.objectStore('f').put(it.blob, it.name); tx.oncomplete=res; tx.onerror=()=>rej(tx.error)});
+  db.close();
+}
+async function loadBlobs(){
+  const db = await new Promise((res,rej)=>{const q=indexedDB.open('vn-transcribe',1); q.onupgradeneeded=()=>q.result.createObjectStore('f'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error)});
+  const st = db.transaction('f').objectStore('f');
+  const keys = await new Promise(r=>{const q=st.getAllKeys(); q.onsuccess=()=>r(q.result)});
+  const vals = await new Promise(r=>{const q=st.getAll(); q.onsuccess=()=>r(q.result)});
+  db.close();
+  return keys.map((k,i)=>({name:k, blob:vals[i]}));
+}
+// Re-transcribe some files again from the stored copies: names is a list of name fragments
+window.__rerun = async (names) => {
+  const all = await loadBlobs();
+  const pick = all.filter(it => names.some(n => it.name.includes(n)));
+  window.__T = window.__T.filter(t => !pick.some(p => p.name === t.name));
+  return run(pick);
+};
 async function run(items){
   items.sort((a,b) => a.name.localeCompare(b.name));
+  if (items.length) { try { await saveBlobs(items); } catch(e) { log('Could not keep a copy for reruns: ' + e.message); } }
   window.__state = 'running';
   log(`Found ${items.length} recordings.`);
   const t = await getModel();
@@ -101,7 +122,7 @@ async function run(items){
     const t0 = performance.now();
     try {
       const audio = await decode(it.blob);
-      const opts = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' };
+      const opts = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe', no_repeat_ngram_size: 4, repetition_penalty: 1.15 };
       if (lang) opts.language = lang;
       const r = await t(audio, opts);
       window.__T.push({ name: it.name, secs: Math.round(audio.length / 16000), text: (r.text || '').trim() });
