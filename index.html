@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Your projects, in your own words</title>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#222;--muted:#666;--line:#e6e0d6;--red:#d63a2f;--green:#2e7d4f;--blue:#2457a6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:19px;line-height:1.6}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 18px;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:20px;margin:0}
+.lang{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;font-size:17px;font-weight:600;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:18px 16px 140px}
+.intro{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:18px}
+.intro p{margin:6px 0}
+.pick{display:grid;gap:14px}
+.pick button{display:block;width:100%;text-align:start;background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px;font-size:21px;font-weight:700;cursor:pointer}
+.pick button small{display:block;font-weight:400;font-size:16px;color:var(--muted)}
+.back{background:none;border:none;color:var(--blue);font-size:17px;cursor:pointer;padding:6px 0;margin-bottom:6px}
+h2{font-size:24px;margin:6px 0 4px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
+.q.done{border-color:var(--green);box-shadow:0 0 0 2px #2e7d4f22}
+.qn{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;min-width:32px;height:32px;line-height:32px;text-align:center;font-size:16px;font-weight:700;margin-inline-end:8px}
+.qt{font-weight:600}
+.hint{color:var(--muted);font-size:16px;margin:4px 0 0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.rec{background:var(--red);color:#fff;border:none;border-radius:999px;padding:14px 22px;font-size:19px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+.rec .dot{width:16px;height:16px;border-radius:50%;background:#fff}
+.rec.on{background:#222}
+.rec.on .dot{border-radius:3px;background:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--red)}
+.sec{background:#fff;border:2px solid var(--line);border-radius:999px;padding:10px 16px;font-size:16px;cursor:pointer}
+audio{width:100%;margin-top:10px}
+textarea{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:17px;min-height:52px;resize:vertical}
+.saved{color:var(--green);font-size:15px;font-weight:600}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;z-index:5}
+.bar .in{max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.send{background:var(--green);color:#fff;border:none;border-radius:999px;padding:14px 22px;font-size:19px;font-weight:700;cursor:pointer}
+.dl{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:12px 18px;font-size:17px;font-weight:600;cursor:pointer}
+.count{font-size:16px;color:var(--muted)}
+.msg{max-width:720px;margin:8px auto 0;font-size:16px}
+.err{background:#fde8e6;border:1px solid #f3b9b3;border-radius:12px;padding:12px;margin:12px 0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <button class="lang" id="langBtn"></button>
+</header>
+<main>
+  <div class="intro" id="intro"></div>
+  <div id="micErr" class="err hidden" data-t="micErr"></div>
+  <div class="pick" id="pick"></div>
+  <section id="proj" class="hidden"></section>
+</main>
+<div class="bar hidden" id="bar">
+  <div class="in">
+    <span class="count" id="count"></span>
+    <span>
+      <button class="dl" id="dlBtn"></button>
+      <button class="send" id="sendBtn"></button>
+    </span>
+  </div>
+  <div class="msg" id="sendMsg"></div>
+</div>
+
+<script>
+// Address of the Google Drive receiver (voice-notes.gs). Empty = answers are only kept on the device.
+const RECEIVER = "https://script.google.com/macros/s/AKfycbwIjd9R26EuuXZQEbqWhX4iY0eCK_p7Ajz4KNpSUyBGgIb7JQCW2POB2pWfXAql_7Hq/exec";
+// ---------- Text ----------
+const T = {
+  title:{en:"Your projects, in your own words",ar:"مشاريعكم بكلامكم"},
+  lang:{en:"عربي",ar:"English"},
+  intro:{
+    en:"<p><b>No need to write.</b> Press the red button and talk, in Arabic or English, as long as you like. Press it again to stop.</p><p>You can listen back and record again. Your answers stay saved on this device even if you close the page.</p><p>When you finish, press <b>Send to Mark</b>.</p>",
+    ar:"<p><b>مش لازم تكتب.</b> دوس على الزرار الأحمر واتكلم براحتك، عربي أو إنجليزي، وخد وقتك. دوس عليه تاني عشان توقف.</p><p>تقدر تسمع اللي سجلته وتسجل تاني. الإجابات بتفضل محفوظة على الجهاز ده حتى لو قفلت الصفحة.</p><p>لما تخلص دوس على <b>ابعت لمارك</b>.</p>"
+  },
+  pickTitle:{en:"Which project are you answering about?",ar:"هتجاوب عن أنهي مشروع؟"},
+  back:{en:"‹ Other projects",ar:"‹ باقي المشاريع"},
+  record:{en:"Record",ar:"سجّل"},
+  stop:{en:"Stop",ar:"وقّف"},
+  redo:{en:"Record again",ar:"سجّل تاني"},
+  del:{en:"Delete",ar:"امسح"},
+  saved:{en:"Saved",ar:"اتحفظ"},
+  write:{en:"Or write a short note here (optional)",ar:"أو اكتب ملاحظة قصيرة هنا (مش ضروري)"},
+  send:{en:"Send to Mark",ar:"ابعت لمارك"},
+  dl:{en:"Save a copy",ar:"احفظ نسخة"},
+  count:{en:"{n} of {t} answered",ar:"جاوبت {n} من {t}"},
+  none:{en:"Record at least one answer first.",ar:"سجّل إجابة واحدة على الأقل الأول."},
+  shared:{en:"Done. Thank you!",ar:"تمام، شكراً جداً!"},
+  sent:{en:"Sent to Mark. Thank you!",ar:"وصلت لمارك. شكراً جداً!"},
+  sending:{en:"Sending...",ar:"بيتبعت..."},
+  upOk:{en:"Sent",ar:"اتبعت"},
+  upWait:{en:"Sending...",ar:"بيتبعت..."},
+  upErr:{en:"Not sent yet, will retry",ar:"لسه ما اتبعتش، هيحاول تاني"},
+  failed:{en:"Couldn't send right now. Check the internet and press Send again. Your answers are still saved here.",ar:"مش عارف يبعت دلوقتي. اتأكد من النت ودوس ابعت تاني. الإجابات لسه محفوظة هنا."},
+  noShare:{en:"This device can't send directly, so the answers were saved as one file (voice-notes .zip) in Downloads. Please send that file to Mark on WhatsApp.",ar:"الجهاز ده مش بيعرف يبعت على طول، فالإجابات اتحفظت في ملف واحد (voice-notes .zip) في التنزيلات. ابعت الملف ده لمارك على الواتساب."},
+  dlDone:{en:"Saved to Downloads. Send that file to Mark on WhatsApp.",ar:"اتحفظ في التنزيلات. ابعت الملف ده لمارك على الواتساب."},
+  micErr:{en:"The microphone isn't allowed. Tap the lock or mic icon next to the address bar, allow the microphone, then reload the page. You can also write your answers in the boxes.",ar:"المايك مش مسموح. دوس على علامة القفل أو المايك جنب العنوان فوق، واسمح بالمايك، وبعدين اعمل تحديث للصفحة. وممكن كمان تكتب الإجابات في المربعات."},
+  shareText:{en:"My answers about the project",ar:"إجاباتي عن المشروع"}
+};
+
+// ---------- Questions ----------
+const P = [
+ {id:"shop", name:{en:"The clothing shop",ar:"محل الهدوم"}, sub:{en:"Marketing on Facebook, Instagram and TikTok",ar:"التسويق على فيسبوك وانستجرام وتيك توك"}, qs:[
+  {en:"Tell us about the shop. What do you sell, where, and since when?",ar:"احكي لنا عن المحل. بتبيعي إيه، وفين، ومن إمتى؟"},
+  {en:"Who are your usual customers? Their age, where they come from, and how they hear about the shop.",ar:"مين الزباين بتوعك عادةً؟ سنهم، جايين منين، وبيعرفوا المحل إزاي؟"},
+  {en:"What sells best? And what do you want to sell more of?",ar:"إيه أكتر حاجة بتتباع؟ وإيه اللي نفسك تبيعي منه أكتر؟"},
+  {en:"What does the shop have online today? Facebook, Instagram, TikTok, WhatsApp? Who runs them?",ar:"المحل عنده إيه أونلاين دلوقتي؟ فيسبوك، انستجرام، تيك توك، واتساب؟ ومين اللي ماسكهم؟"},
+  {en:"What do you want people to feel when they see the shop's posts? Name any pages you like.",ar:"عايزة الناس تحس بإيه لما تشوف بوستات المحل؟ لو فيه صفحات عاجباكي قولي اسمها."},
+  {en:"What kind of posts do you picture? Photos of new items, videos, offers, prices? Would you like to appear in videos?",ar:"متخيلة البوستات شكلها إيه؟ صور للحاجات الجديدة، فيديوهات، عروض، أسعار؟ تحبي تظهري في الفيديوهات ولا لأ؟"},
+  {en:"How often can you send photos of new items? And who should approve a post before it goes up?",ar:"كل قد إيه تقدري تبعتي صور للبضاعة الجديدة؟ ومين لازم يوافق على البوست قبل ما ينزل؟"},
+  {en:"Do you want people to order online, by WhatsApp or delivery? Can you keep up with those orders?",ar:"عايزة الناس تطلب أونلاين، واتساب أو توصيل؟ وتقدري تتابعي الطلبات دي؟"},
+  {en:"Is there a monthly budget for ads? And what would make you say this worked, three months from now?",ar:"فيه ميزانية للإعلانات في الشهر؟ وبعد ٣ شهور، إيه اللي لو حصل تقولي إن الموضوع نجح؟"},
+  {en:"Anything else you want Mark to know?",ar:"فيه أي حاجة تانية عايزة مارك يعرفها؟"}
+ ]},
+ {id:"luma", name:{en:"Lu'ma (food project)",ar:"لقمة (مشروع الأكل)"}, sub:{en:"What it needs to grow",ar:"محتاج إيه عشان يكبر"}, qs:[
+  {en:"Tell us about Lu'ma. What food, how it started, and where it stands today.",ar:"احكي لنا عن لقمة. أكل إيه، بدأ إزاي، ووصل لفين دلوقتي؟"},
+  {en:"What do you sell and at what prices? Which item do people love most?",ar:"بتبيع إيه وبكام؟ وإيه الصنف اللي الناس بتحبه أكتر؟"},
+  {en:"Who buys from you, and how do they order today?",ar:"مين اللي بيشتري منك، وبيطلبوا إزاي دلوقتي؟"},
+  {en:"What do you need help with most? More customers, social media, the menu, logo and look, packaging, delivery, pricing?",ar:"محتاج مساعدة في إيه أكتر؟ زباين أكتر، سوشيال ميديا، المنيو، اللوجو والشكل، التغليف، التوصيل، التسعير؟"},
+  {en:"What exists already? Pages, a logo, photos, a menu, anything else.",ar:"إيه الموجود فعلاً؟ صفحات، لوجو، صور، منيو، أي حاجة تانية."},
+  {en:"How should Lu'ma come across? Homemade, classy, traditional, healthy, something else?",ar:"عايز لقمة يبان إزاي؟ أكل بيتي، شيك، شعبي، صحي، ولا حاجة تانية؟"},
+  {en:"How much time and money can you put in each month? Who helps you with it?",ar:"تقدر تحط فيه وقت وفلوس قد إيه كل شهر؟ ومين بيساعدك فيه؟"},
+  {en:"Three months from now, what would make you say this is a success?",ar:"بعد ٣ شهور، إيه اللي لو حصل تقول إن ده نجاح؟"},
+  {en:"Anything else you want Mark to know?",ar:"فيه أي حاجة تانية عايز مارك يعرفها؟"}
+ ]},
+ {id:"teach", name:{en:"Teaching",ar:"التدريس"}, sub:{en:"Daily posts, presentations, explanations, lesson plans",ar:"بوستات يومية، بريزنتيشنز، شرح المنهج، تحضير الدروس"}, qs:[
+  {en:"What do you teach, to which grades, and where? School, private lessons, online?",ar:"بتدرّس إيه، لأنهي سنة، وفين؟ مدرسة، دروس، أونلاين؟"},
+  {en:"Who is the content for? Students, parents, or other teachers?",ar:"المحتوى ده موجّه لمين؟ الطلبة، أولياء الأمور، ولا مدرسين تانيين؟"},
+  {en:"Daily posts: what should they be about? Tips, summaries, questions, motivation, announcements? Where should they go?",ar:"البوستات اليومية: تحب تكون عن إيه؟ نصايح، ملخصات، أسئلة، تحفيز، إعلانات؟ وتنزل فين؟"},
+  {en:"Presentations: which lessons first, what style, roughly how many slides, Arabic or English?",ar:"البريزنتيشنز: أنهي دروس الأول، شكلها إيه، تقريباً كام سلايد، عربي ولا إنجليزي؟"},
+  {en:"Curriculum explanations: written, video or voice? How long should each one be?",ar:"شرح المنهج: مكتوب، فيديو، ولا صوت؟ وكل شرح طوله قد إيه؟"},
+  {en:"Lesson plans: is there a form the school or ministry requires? What must each plan include?",ar:"تحضير الدروس: فيه نموذج مطلوب من المدرسة أو الوزارة؟ ولازم كل تحضير يكون فيه إيه؟"},
+  {en:"What material do you have now? The book, files, slides, old exams?",ar:"عندك إيه دلوقتي من مواد؟ الكتاب، ملفات، سلايدز، امتحانات قديمة؟"},
+  {en:"How often do you need each of these, and by when? Who checks them before they go out?",ar:"محتاج كل حاجة من دول كل قد إيه، ولإمتى؟ ومين يراجعها قبل ما تنزل؟"},
+  {en:"What would make you say this really helped you?",ar:"إيه اللي لو حصل تقول إن ده فرق معاك فعلاً؟"},
+  {en:"Anything else you want Mark to know?",ar:"فيه أي حاجة تانية عايز مارك يعرفها؟"}
+ ]}
+];
+
+// ---------- State ----------
+let lang = localStorage.getItem("vn_lang") || "ar";
+let current = null; // project id
+const qid = (p,i) => `${p}-q${String(i+1).padStart(2,"0")}`;
+const t = k => (T[k] && T[k][lang]) || "";
+
+// ---------- IndexedDB ----------
+let dbp = new Promise((res,rej)=>{
+  const r = indexedDB.open("voice-notes",1);
+  r.onupgradeneeded = () => r.result.createObjectStore("rec");
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function dbDo(mode, fn){ const db=await dbp; return new Promise((res,rej)=>{const tx=db.transaction("rec",mode);const st=tx.objectStore("rec");const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);}); }
+const putRec=(k,v)=>dbDo("readwrite",s=>s.put(v,k));
+const getRec=k=>dbDo("readonly",s=>s.get(k));
+const delRec=k=>dbDo("readwrite",s=>s.delete(k));
+const notes = JSON.parse(localStorage.getItem("vn_notes")||"{}");
+const saveNotes=()=>localStorage.setItem("vn_notes",JSON.stringify(notes));
+
+// ---------- Recording ----------
+function pickMime(){
+  if(!window.MediaRecorder) return "";
+  for(const m of ["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"])
+    if(MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
+function extFor(type){ if(/mp4|aac|m4a/.test(type)) return "m4a"; if(/ogg/.test(type)) return "ogg"; if(/webm/.test(type)) return "weba"; return "audio"; }
+let active = null; // {id, rec, stream, chunks, start, tick}
+async function startRec(id){
+  if(active) await stopRec();
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ document.getElementById("micErr").classList.remove("hidden"); return; }
+  document.getElementById("micErr").classList.add("hidden");
+  const mime = pickMime();
+  const rec = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream);
+  const chunks=[]; rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+  active = {id, rec, stream, chunks, start:Date.now()};
+  rec.onstop = async ()=>{
+    stream.getTracks().forEach(tr=>tr.stop());
+    const type = (rec.mimeType||mime||"audio/webm").split(";")[0];
+    const blob = new Blob(chunks,{type});
+    const secs = Math.round((Date.now()-active.start)/1000);
+    clearInterval(active.tick); active=null;
+    if(blob.size) await putRec(id,{blob,type,secs,at:new Date().toISOString(),up:false});
+    renderQ(id);
+    if(blob.size) upload(id);
+  };
+  rec.start(1000);
+  active.tick = setInterval(()=>{ const el=document.querySelector(`[data-timer="${id}"]`); if(el&&active) el.textContent=fmt((Date.now()-active.start)/1000); },500);
+  renderQ(id);
+}
+function stopRec(){ return new Promise(res=>{ if(!active) return res(); const id=active.id; const done=()=>{ const iv=setInterval(()=>{ if(!active||active.id!==id){clearInterval(iv);res();} },50); }; active.rec.stop(); done(); }); }
+const fmt = s => { s=Math.floor(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
+
+// ---------- Render ----------
+function render(){
+  document.documentElement.lang = lang; document.documentElement.dir = lang==="ar"?"rtl":"ltr";
+  document.title = t("title");
+  document.querySelectorAll("[data-t]").forEach(el=>el.innerHTML=t(el.dataset.t));
+  document.getElementById("langBtn").textContent = t("lang");
+  document.getElementById("intro").innerHTML = t("intro");
+  document.getElementById("sendBtn").textContent = t("send");
+  document.getElementById("dlBtn").textContent = t("dl");
+  const pick = document.getElementById("pick"), proj = document.getElementById("proj");
+  if(!current){
+    pick.classList.remove("hidden"); proj.classList.add("hidden"); document.getElementById("bar").classList.add("hidden");
+    pick.innerHTML = `<h2>${t("pickTitle")}</h2>` + P.map(p=>`<button data-p="${p.id}">${p.name[lang]}<small>${p.sub[lang]}</small></button>`).join("");
+    pick.querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.p));
+    return;
+  }
+  const p = P.find(x=>x.id===current);
+  pick.classList.add("hidden"); proj.classList.remove("hidden"); document.getElementById("bar").classList.remove("hidden");
+  proj.innerHTML = `<button class="back" id="backBtn">${t("back")}</button><h2>${p.name[lang]}</h2><p class="hint">${p.sub[lang]}</p>` +
+    p.qs.map((q,i)=>`<div class="q" id="q-${qid(p.id,i)}"></div>`).join("");
+  document.getElementById("backBtn").onclick=()=>go(null);
+  p.qs.forEach((q,i)=>renderQ(qid(p.id,i)));
+}
+const urls = {};
+async function renderQ(id){
+  const el = document.getElementById("q-"+id); if(!el) return;
+  const [pid,qn] = id.split("-q"); const p=P.find(x=>x.id===pid); const i=parseInt(qn,10)-1; const q=p.qs[i];
+  const r = await getRec(id);
+  const on = active && active.id===id;
+  if(urls[id]){ URL.revokeObjectURL(urls[id]); delete urls[id]; }
+  let audio = "";
+  if(r && !on){ urls[id]=URL.createObjectURL(r.blob); audio = `<audio controls preload="metadata" src="${urls[id]}"></audio>`; }
+  el.className = "q" + (r||notes[id] ? " done":"");
+  el.innerHTML = `<div><span class="qn">${i+1}</span><span class="qt">${q[lang]}</span></div>
+    <div class="row">
+      <button class="rec ${on?"on":""}" data-act="rec"><span class="dot"></span>${on?t("stop"):(r?t("redo"):t("record"))}</button>
+      ${on?`<span class="timer" data-timer="${id}">0:00</span>`:""}
+      ${r&&!on?`<span class="saved">✓ ${t("saved")} (${fmt(r.secs||0)})${RECEIVER?` · <span data-up="${id}">${r.up?t("upOk"):(uploading[id]?t("upWait"):t("upErr"))}</span>`:""}</span><button class="sec" data-act="del">${t("del")}</button>`:""}
+    </div>${audio}
+    <textarea data-act="note" placeholder="${t("write")}">${(notes[id]||"").replace(/</g,"&lt;")}</textarea>`;
+  el.querySelector('[data-act="rec"]').onclick = ()=> on ? stopRec() : startRec(id);
+  const d = el.querySelector('[data-act="del"]'); if(d) d.onclick = async()=>{ await delRec(id); renderQ(id); };
+  el.querySelector('[data-act="note"]').oninput = e=>{ const v=e.target.value.trim(); if(v) notes[id]=e.target.value; else delete notes[id]; saveNotes(); textSoon(); el.classList.toggle("done", !!(v||el.querySelector("audio"))); updateCount(); };
+  updateCount();
+}
+async function answered(pid){
+  const p=P.find(x=>x.id===pid); let n=0;
+  for(let i=0;i<p.qs.length;i++){ const id=qid(pid,i); if(notes[id] || await getRec(id)) n++; }
+  return n;
+}
+async function updateCount(){ if(!current) return; const p=P.find(x=>x.id===current); const n=await answered(current); document.getElementById("count").textContent=t("count").replace("{n}",n).replace("{t}",p.qs.length); }
+function go(pid){
+  current = pid; document.getElementById("sendMsg").textContent="";
+  const u = new URL(location.href); if(pid) u.searchParams.set("p",pid); else u.searchParams.delete("p");
+  history.replaceState(null,"",u); render(); window.scrollTo(0,0);
+}
+
+// ---------- Upload to Mark's Drive ----------
+const uploading = {};
+function session(pid){ const k="vn_sid_"+pid; let v=localStorage.getItem(k); if(!v){ v=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join(""); localStorage.setItem(k,v);} return v; }
+const b64 = blob => new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(",")[1]||""); fr.onerror=()=>rej(fr.error); fr.readAsDataURL(blob); });
+async function post(body){ const r=await fetch(RECEIVER,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}); const j=await r.json(); if(!j||!j.ok) throw new Error((j&&j.error)||"x"); return j; }
+async function upload(id){
+  if(!RECEIVER || uploading[id]) return !!RECEIVER && false;
+  const r=await getRec(id); if(!r) return true; if(r.up) return true;
+  const [pid,qn]=id.split("-q"); uploading[id]=true; setUp(id);
+  try{ await post({project:pid,session:session(pid),kind:"audio",q:qn,type:r.type,data:await b64(r.blob)});
+    const now=await getRec(id); if(now && now.at===r.at){ now.up=true; await putRec(id,now); }
+    delete uploading[id]; setUp(id); textSoon(pid); return true;
+  }catch(e){ delete uploading[id]; setUp(id); return false; }
+}
+async function setUp(id){ const el=document.querySelector(`[data-up="${id}"]`); if(!el) return; const r=await getRec(id); el.textContent = r&&r.up?t("upOk"):(uploading[id]?t("upWait"):t("upErr")); }
+let textT=null;
+function textSoon(pid){ if(!RECEIVER) return; pid=pid||current; if(!pid) return; clearTimeout(textT); textT=setTimeout(()=>sendText(pid).catch(()=>{}),2500); }
+async function sendText(pid){ const {txt}=await collect(pid); await post({project:pid,session:session(pid),kind:"text",text:txt}); }
+async function retryPending(){ if(!RECEIVER) return; for(const p of P) for(let i=0;i<p.qs.length;i++){ const id=qid(p.id,i); const r=await getRec(id); if(r&&!r.up) await upload(id); } }
+
+// ---------- Packaging ----------
+async function collect(pid){
+  const p=P.find(x=>x.id===(pid||current)); const files=[];
+  const stamp=new Date().toISOString().slice(0,10);
+  let txt=`Project: ${p.name.en} / ${p.name.ar}\nDate: ${stamp}\nPage language: ${lang}\n\n`;
+  for(let i=0;i<p.qs.length;i++){
+    const id=qid(p.id,i); const r=await getRec(id);
+    txt += `${id}\nEN: ${p.qs[i].en}\nAR: ${p.qs[i].ar}\n`;
+    if(r){ const name=`${id}.${extFor(r.type)}`; files.push(new File([r.blob],name,{type:r.type})); txt+=`Voice note: ${name} (${fmt(r.secs||0)})\n`; }
+    else txt+="Voice note: none\n";
+    txt += `Written note: ${notes[id]?notes[id].trim():"none"}\n\n`;
+  }
+  files.unshift(new File([txt],`${p.id}-answers.txt`,{type:"text/plain"}));
+  return {txt, files, hasAny: files.length>1 || Object.keys(notes).some(k=>k.startsWith(p.id+"-")), zipName:`voice-notes-${p.id}-${stamp}.zip`};
+}
+// minimal store-only ZIP
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+async function makeZip(files){
+  const enc=new TextEncoder(); const parts=[]; const central=[]; let off=0;
+  for(const f of files){
+    const data=new Uint8Array(await f.arrayBuffer()); const name=enc.encode(f.name); const crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    central.push(c.buffer,name);
+    off+=30+name.length+data.length;
+  }
+  const csize=central.reduce((s,x)=>s+(x.byteLength),0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,e.buffer],{type:"application/zip"});
+}
+async function download(){
+  if(active) await stopRec();
+  const {files,hasAny,zipName}=await collect(); const msg=document.getElementById("sendMsg");
+  if(!hasAny){ msg.textContent=t("none"); return false; }
+  const z=await makeZip(files); const a=document.createElement("a"); a.href=URL.createObjectURL(z); a.download=zipName;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  msg.textContent=t("dlDone"); return true;
+}
+async function send(){
+  if(active) await stopRec();
+  const {files,hasAny}=await collect(); const msg=document.getElementById("sendMsg");
+  if(!hasAny){ msg.textContent=t("none"); return; }
+  if(RECEIVER){
+    msg.textContent=t("sending"); let ok=true;
+    const p=P.find(x=>x.id===current);
+    for(let i=0;i<p.qs.length;i++){ const id=qid(p.id,i); while(uploading[id]) await new Promise(r=>setTimeout(r,300)); if(!(await upload(id))) ok=false; }
+    try{ clearTimeout(textT); await sendText(current); }catch(e){ ok=false; }
+    msg.textContent = ok ? t("sent") : t("failed"); return;
+  }
+  const data={files, title:t("shareText"), text:t("shareText")};
+  if(navigator.canShare && navigator.canShare({files})){
+    try{ await navigator.share(data); msg.textContent=t("shared"); return; }
+    catch(e){ if(e.name==="AbortError") return; }
+  }
+  if(await download()) msg.textContent=t("noShare");
+}
+
+// ---------- Init ----------
+document.getElementById("langBtn").onclick=()=>{ lang = lang==="ar"?"en":"ar"; localStorage.setItem("vn_lang",lang); render(); };
+document.getElementById("sendBtn").onclick=send;
+document.getElementById("dlBtn").onclick=download;
+const qp=new URLSearchParams(location.search);
+if(qp.get("lang")==="en"||qp.get("lang")==="ar") lang=qp.get("lang");
+if(P.some(p=>p.id===qp.get("p"))) current=qp.get("p");
+if(!window.MediaRecorder||!navigator.mediaDevices){ setTimeout(()=>document.getElementById("micErr").classList.remove("hidden"),0); }
+render();
+retryPending();
+window.addEventListener("online", retryPending);
+</script>
+</body>
+</html>
